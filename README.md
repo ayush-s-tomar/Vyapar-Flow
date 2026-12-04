@@ -74,7 +74,7 @@ As far as we could find, the closest is Bizom with SquadStack.ai, announced as v
 
 - Customers, catalogue and stock are a small synthetic dataset. Orders and the audit log are saved to a local JSON file (data/store.json), not a real database.
 - PDF input is not wired in. The three formats are text, voice and photo.
-- Voice: one clip reaches a decision (a credit hold). Whisper sometimes writes Hinglish speech in Devanagari or even Urdu script, which lowers match scores or breaks quantities. The agent then asks instead of guessing. No voice clip reaches approved yet.
+- Voice: one recording is proven end to end (approved for one customer, held for another). Whisper sometimes writes Hinglish speech in Devanagari or even Urdu script, which lowers match scores or breaks quantities, and the agent then asks instead of guessing.
 - Marathi was tested as typed text, not as a voice note.
 - Matching thresholds were tuned on a handful of cases and need a larger test set.
 - There is no login. Run it locally; do not expose it publicly with a live SIE key.
