@@ -13,7 +13,7 @@
 export function normalizeSpoken(raw: string): string {
   let t = raw.replace(/[.!?]/g, " ");
   for (const [re, rep] of WORDS) t = t.replace(re, rep);
-  t = t.replace(/\b(or|aur|and|add|a)\b/gi, ",");
+  t = t.replace(/\b(buy|add|please|bhai|bhej do|do)\b(?!\s+(maggi|atta))/gi, " ").replace(/\b(or|aur|and)\b/gi, ",");
   t = t.replace(/\s+(?=\d+\s+(maggi|atta|aata|tel|sugar|cheeni))/gi, ", ");
   return t.replace(/\s+/g, " ").replace(/\s*,\s*/g, ", ").trim();
 }
