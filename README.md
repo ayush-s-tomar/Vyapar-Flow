@@ -45,16 +45,18 @@ Rules in plain code (not a model):
 
 Every order produces a record with customer, lines (SKU, match score, quantities, prices), total in INR, decision, status, review flags, reasons, the reply sent, guard result and approval details. It is shown on the page and can be downloaded.
 
-## Voice results (real runs, SIE Whisper)
+## Voice results (real run, SIE Whisper)
 
-| Clip | What Whisper wrote | Result |
+One recording, "20 Maggi 12 wala box bhej do", used for two customers:
+
+| Customer | What Whisper wrote | Result |
 |---|---|---|
-| Ganesh Wholesale, "20 Maggi 12 wala box" | "20 megis 12 wala box is no" | MAG-12 matched at 0.834 despite the mishearing, held: 48000 + 14400 exceeds the 50000 limit |
-| Kesar Stores, same order | Devanagari transcript | MAG-12 matched at 0.72, below the 0.75 floor, so the agent asked |
-| Kesar Stores, "four Maggi..." | Devanagari, quantity misread | Agent asked |
-| Atta clip | Urdu script | Unusable transcript, agent asked |
+| Kesar Stores | "20 megis 12 wala box is no" | MAG-12 matched at 0.834, credit ok (32800 of 50000), awaiting approval, then approved by a person |
+| Ganesh Wholesale | same transcript | Held: 48000 + 14400 exceeds the 50000 limit |
 
-Recordings are in `samples/voice/`.
+Whisper mishears Hinglish ("megis" for Maggi) but the embedding match still found the right product. Other takes we tried came back in Devanagari or Urdu script, which lowered scores or broke quantities, and the agent asked instead of guessing. Those takes are not published.
+
+The clip is in `samples/voice/`.
 ## Run it
 
 ```
