@@ -59,6 +59,8 @@ Whisper mishears Hinglish ("megis" for Maggi) but the embedding match still foun
 The clip is in `samples/voice/`.
 ## Screenshots
 
+![VyaparFlow live agent](docs/demo.png)
+
 ## Run it
 
 ```
