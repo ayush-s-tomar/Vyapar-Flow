@@ -51,7 +51,7 @@ One recording, "20 Maggi 12 wala box bhej do", used for two customers:
 
 | Customer | What Whisper wrote | Result |
 |---|---|---|
-| Kesar Stores | "20 megis 12 wala box is no" | MAG-12 matched at 0.834, credit ok (32800 of 50000), awaiting approval, then approved by a person |
+| Kesar Stores | "20 megis 12 wala box is no" | MAG-12 matched at 0.834, credit ok (32800 of 50000), awaiting human approval |
 | Ganesh Wholesale | same transcript | Held: 48000 + 14400 exceeds the 50000 limit |
 
 Whisper mishears Hinglish ("megis" for Maggi) but the embedding match still found the right product. Other takes we tried came back in Devanagari or Urdu script, which lowered scores or broke quantities, and the agent asked instead of guessing. Those takes are not published.
@@ -78,7 +78,7 @@ As far as we could find, the closest is Bizom with SquadStack.ai, announced as v
 
 - Customers, catalogue and stock are a small synthetic dataset. Orders and the audit log are saved to a local JSON file (data/store.json), not a real database.
 - PDF input is not wired in. The three formats are text, voice and photo.
-- Voice: one recording is proven end to end (approved for one customer, held for another). Whisper sometimes writes Hinglish speech in Devanagari or even Urdu script, which lowers match scores or breaks quantities, and the agent then asks instead of guessing.
+- Voice: one recording is proven end to end (queued for approval for one customer, held for another). Whisper sometimes writes Hinglish speech in Devanagari or even Urdu script, which lowers match scores or breaks quantities, and the agent then asks instead of guessing.
 - Marathi was tested as typed text, not as a voice note.
 - Matching thresholds were tuned on a handful of cases and need a larger test set.
 - There is no login. Run it locally; do not expose it publicly with a live SIE key.
