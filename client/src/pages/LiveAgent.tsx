@@ -82,8 +82,13 @@ export default function LiveAgent() {
               Run agent on text
             </button>
             <label className="cursor-pointer rounded border border-gray-400 px-4 py-2 text-sm">
-              Upload voice note or photo
-              <input type="file" className="hidden" accept="audio/*,image/*,.ogg,.opus,.m4a"
+              Upload voice note
+              <input type="file" className="hidden" accept="audio/*,.ogg,.opus,.m4a,.wav,.mp3"
+                onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
+            </label>
+            <label className="cursor-pointer rounded border border-gray-400 px-4 py-2 text-sm">
+              Upload photo
+              <input type="file" className="hidden" accept="image/*"
                 onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
             </label>
             {live.isPending && <span className="text-sm text-gray-600">Reading with SIE... the first call can take a minute</span>}

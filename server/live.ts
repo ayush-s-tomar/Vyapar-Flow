@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { normalizeSpoken } from "./normalize";
 ﻿import "dotenv/config";
 import { randomUUID } from "node:crypto";
@@ -13,7 +14,10 @@ type LiveRecord = { id: string; at: string; status: string; source: string; extr
 
 const store = new Map<string, LiveRecord>();
 const audit: { at: string; actor: string; action: string; id: string; detail: string }[] = [];
-const log = (actor: string, action: string, id: string, detail: string) => audit.unshift({ at: new Date().toISOString(), actor, action, id, detail });
+const DB_FILE = "data/store.json";
+try { const d = JSON.parse(fs.readFileSync(DB_FILE, "utf8")); for (const r of d.records ?? []) store.set(r.id, r); audit.push(...(d.audit ?? [])); } catch { /* first run */ }
+function save() { try { fs.mkdirSync("data", { recursive: true }); fs.writeFileSync(DB_FILE, JSON.stringify({ records: [...store.values()], audit }), "utf8"); } catch { /* ignore */ } }
+const log = (actor: string, action: string, id: string, detail: string) => { audit.unshift({ at: new Date().toISOString(), actor, action, id, detail }); save(); };
 
 function buildOrder(id: string, at: string, status: string, source: string, text: string, guard: GuardResult, result: any) {
   const customer = CUSTOMERS.find((c) => c.code === result.customer);

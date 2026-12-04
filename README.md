@@ -2,7 +2,7 @@
 
 **Workflow:** A distributor's sales desk receives messy WhatsApp orders (text, voice note, photo of a handwritten chit) and retypes them into an order. Today that is done by hand.
 
-**Input:** Hinglish and Marathi text, voice notes (wav/ogg/mp3/m4a), photos of handwritten lists (png/jpg).
+**Input:** English, Hinglish, Hindi and Marathi text, voice notes (wav/ogg/mp3/m4a), photos of handwritten lists (png/jpg).
 
 **Action:** Reads the input, matches each line to the catalogue, checks stock, credit and payment history, replies in the customer's language, and produces a structured order JSON. Nothing is committed until a person approves.
 
@@ -60,7 +60,7 @@ As far as we could find, the closest is Bizom with SquadStack.ai, announced as v
 
 ## Honest limits
 
-- Customers, catalogue and stock are a small synthetic dataset. Orders live in memory and reset on restart.
+- Customers, catalogue and stock are a small synthetic dataset. Orders and the audit log are saved to a local JSON file (data/store.json), not a real database.
 - PDF input is not wired in. The three formats are text, voice and photo.
 - Whisper can mishear Hinglish product words. When it does, the agent asks instead of guessing. Voice quality depends heavily on the recording.
 - Marathi was tested as typed text, not as a voice note.
@@ -70,3 +70,4 @@ As far as we could find, the closest is Bizom with SquadStack.ai, announced as v
 ## License
 
 MIT. See LICENSE.
+
