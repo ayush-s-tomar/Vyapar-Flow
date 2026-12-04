@@ -1,63 +1,51 @@
-# VyaparFlow — Multilingual MSME Transaction Agent
+﻿# VyaparFlow
 
-## Infer-a-Thon context
+**Workflow:** A distributor receives a messy WhatsApp order (text, voice note or photo of a handwritten chit) and turns it into an approved sales order.
+**Input:** Hinglish, Hindi and Marathi text; voice notes (wav/ogg/mp3); photos of handwritten lists (png/jpg).
+**Action:** Read the input, match each line to the catalogue, check stock and credit, reply in the customer's language, then wait for a human to approve before anything is committed.
+**Proof:** Run `pnpm exec tsx scripts/run-all.ts` to see 7 cases (text, voice, photo; approve, partial, clarify, hold) with SIE match scores and guard results. The `/live` page shows the same for any input, plus an audit log.
 
-This project is built for **Infer-a-Thon by Geek Room × Superlinked**, a global agentic-AI hackathon with two tracks, a 1–4 person team format, and a prize pool promoted as $1,500 / ₹1.5 lakh+. The official Track 1 problem-statement PDF is the source of truth for the technical rubric; the event announcement reinforces the strategy: build something functional, original, and beyond a basic LLM wrapper, and use SIE meaningfully across the workflow.
+> Superlinked has permission to republish this project as an example.
 
-The published schedule is: **December 7** submission deadline, **December 12** mentoring round for shortlisted teams, and **December 20** final judging and winner announcements. The event materials also point participants toward the Superlinked Cookbook and SIE Serverless credits; VyaparFlow keeps its SIE integration isolated in `server/sie.ts` so live credentials can be added without changing the evidence-first workflow.
+## How it works
 
-Workflow: a distributor's order desk receives messy WhatsApp messages, voice notes, handwritten chits, and purchase-order PDFs, then checks catalogue, stock, credit, and history before confirming or escalating an order.
+| Step | What happens | SIE model |
+|---|---|---|
+| Voice to text | Voice note is transcribed | `openai/whisper-large-v3-turbo` |
+| Photo to text | Handwritten chit is read | `lightonai/LightOnOCR-2-1B` |
+| Quantity extraction | Pulls quantities from each line | `urchade/gliner_multi-v2.1` |
+| Catalogue match | Multilingual embeddings against product names and aliases | `BAAI/bge-m3` |
+| Outbound guard | Safety check on the reply before it can be sent | `Qwen/Qwen3Guard-Gen-4B` |
 
-Input: WhatsApp-style text, Marathi/Hindi/Hinglish/English voice-note transcripts, handwritten-order photo OCR, and PDF purchase-order extraction.
+Rules in plain code (not a model):
+- Pack size is explicit. "5kg" picks the 5 kg atta. "5 atta" with no size gets a clarifying question, never a guess.
+- Credit: if outstanding + order exceeds the limit, the order is **held**.
+- Stock: if stock is short, the order is **partially filled**.
+- Low-confidence voice or photo reads (match score under 0.75) **ask the customer to confirm** instead of proceeding.
+- Guard: the reply must match the customer's language and script, include the right total, and never confirm a held or unclear order. Qwen3Guard must also pass. If the guard is unavailable, it fails closed.
+- Human gate: nothing becomes `approved` without a person clicking Approve. Held, unclear and blocked orders cannot be approved. Every action is written to an audit log.
 
-Action: VyaparFlow extracts a typed order, matches messy references to a catalogue with confidence, applies stock and credit rules, generates a localized guarded reply, and places money- or stock-committing actions behind human approval.
+## Run it
 
-Proof: each case exposes source evidence, extracted fields, match confidence, rule checks, decision rationale, outbound guard result, timeline, and structured JSON.
-
-## Why this project
-
-Indian MSME commerce does not arrive as a clean form. It arrives as “Maggi 12 wala box,” a voice note in Marathi, a photo of a handwritten chit, or a PDF PO forwarded over WhatsApp. VyaparFlow is built for that last mile: it does not silently guess, and it does not claim a transaction is complete when a rule or human approval is still pending.
-
-## Demo
-
-Run the app with:
-
-```bash
+```
 pnpm install
-pnpm dev
+# .env needs SIE_API_KEY (get $20 credits at console.superlinked.com)
+pnpm dev   # http://127.0.0.1:3000/live
+pnpm exec tsx scripts/run-all.ts
 ```
 
-Open the managed Preview and select all five cases in the left queue. The demo covers:
+## Closest existing product
 
-1. **Marathi voice note** — messy “Maggi 12 wala box” reference, correctly matched and approval-ready.
-2. **Hinglish WhatsApp text** — normal order, ready for approval with an automatic guard pass.
-3. **Hindi handwritten photo** — uncertain quantity, asks the buyer instead of guessing.
-4. **English PDF PO** — stock shortfall, produces a partial-fill recommendation.
-5. **Marathi WhatsApp text** — credit rule breached, holds the order for a human.
+Voice-AI order-taking for Indian FMCG distribution, such as the Bizom + SquadStack.ai kirana ordering service, and WhatsApp commerce tools such as DoubleTick. These mostly capture an order in one channel. VyaparFlow differs by handling text, voice and handwritten photos in one pipeline, showing the evidence for each decision (match scores, rule fired), refusing to guess on ambiguous items, and enforcing credit, stock and human-approval gates before any money commits.
 
-Use **Approve reservation** only on the ready or partial cases to show the explicit commit gate and recorded approval state. Approval is enforced server-side at `POST /api/transactions/:caseId/approve`; held and clarification cases return a policy rejection. No real money or stock API is called by the synthetic demo.
+## Honest limits
 
-## Live SIE integration
-
-`server/sie.ts` now uses the configured Superlinked SIE Serverless endpoint directly, with the API key kept server-side. The live path calls `fastino/gliner2-large-v1` through `/v1/extract/:model` for typed entities from messy order text and `Qwen/Qwen3-Reranker-0.6B` through `/v1/score/:model` to rank each case's catalogue candidates. The returned entity counts, reranking scores, model IDs, and confidence signals are preserved in the proof JSON and transaction trace rather than being discarded.
-
-The adapter also has bounded timeouts, one retry for 429/503 responses, `Retry-After` handling, and response validation. Chat-based decision, translation, and guard routes are model-mapped for SIE, while audio transcription and OCR/document parsing remain explicitly fallback-only for the synthetic five-case demo because no binary media upload is executed by this showcase. If SIE is unavailable, the UI labels the deterministic fixture path as `synthetic-demo`; it never pretends fallback output is live.
-
-## Closest product and differentiation
-
-The closest products are WhatsApp commerce/order-management tools such as WATI and Interakt, plus structured ERP order-entry modules. They are strong at inboxes, broadcasts, templates, and clean forms. VyaparFlow handles what those tools usually leave to an operator: mixed-language multimodal intake, catalogue confidence, explicit no-match/clarification, credit and stock reasoning, guarded localized replies, and an auditable proof chain before commitment.
-
-## Repository structure
-
-- `client/src/pages/Home.tsx` — interactive judge-ready control room.
-- `shared/transactions.ts` — five demo cases and typed transaction contract.
-- `server/sie.ts` — SIE-compatible adapter and safe fallback boundary.
-- `server/transactionEngine.ts` — proof/rule helpers for future API use.
-- `server/transactionEngine.test.ts` — executable tests for fallback labeling, no-match behavior, guard checks, and approval-before-commit.
-- `server/routers.ts` — public tRPC demo endpoints.
-- `plan.md` — design and architecture decisions.
-- `TODO.md` — acceptance criteria and delivery status.
+- Orders, customers and stock are a small synthetic catalogue; records live in memory and reset on restart.
+- PDF input is not wired in. The three formats are text, voice and photo.
+- Whisper can mishear fast Hinglish speech. In our test the transcript was too noisy to match confidently, so the agent asked for clarification rather than guessing. That is deliberate.
+- The older dashboard at `/` shows fixture cases from the first prototype. The real pipeline is `/live`.
 
 ## License
 
-MIT. Superlinked has permission to republish this project as an example.
+MIT. See LICENSE.
+
