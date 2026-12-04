@@ -1,4 +1,4 @@
-﻿# VyaparFlow
+# VyaparFlow
 
 **Workflow:** A distributor's sales desk receives messy WhatsApp orders (text, voice note, photo of a handwritten chit) and retypes them into an order. Today that is done by hand.
 
@@ -45,6 +45,16 @@ Rules in plain code (not a model):
 
 Every order produces a record with customer, lines (SKU, match score, quantities, prices), total in INR, decision, status, review flags, reasons, the reply sent, guard result and approval details. It is shown on the page and can be downloaded.
 
+## Voice results (real runs, SIE Whisper)
+
+| Clip | What Whisper wrote | Result |
+|---|---|---|
+| Ganesh Wholesale, "20 Maggi 12 wala box" | "20 megis 12 wala box is no" | MAG-12 matched at 0.834 despite the mishearing, held: 48000 + 14400 exceeds the 50000 limit |
+| Kesar Stores, same order | Devanagari transcript | MAG-12 matched at 0.72, below the 0.75 floor, so the agent asked |
+| Kesar Stores, "four Maggi..." | Devanagari, quantity misread | Agent asked |
+| Atta clip | Urdu script | Unusable transcript, agent asked |
+
+Recordings are in `samples/voice/`.
 ## Run it
 
 ```
@@ -62,7 +72,7 @@ As far as we could find, the closest is Bizom with SquadStack.ai, announced as v
 
 - Customers, catalogue and stock are a small synthetic dataset. Orders and the audit log are saved to a local JSON file (data/store.json), not a real database.
 - PDF input is not wired in. The three formats are text, voice and photo.
-- Whisper can mishear Hinglish product words. When it does, the agent asks instead of guessing. Voice quality depends heavily on the recording.
+- Voice: one clip reaches a decision (a credit hold). Whisper sometimes writes Hinglish speech in Devanagari or even Urdu script, which lowers match scores or breaks quantities. The agent then asks instead of guessing. No voice clip reaches approved yet.
 - Marathi was tested as typed text, not as a voice note.
 - Matching thresholds were tuned on a handful of cases and need a larger test set.
 - There is no login. Run it locally; do not expose it publicly with a live SIE key.
