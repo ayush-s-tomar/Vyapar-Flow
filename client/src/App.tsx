@@ -17,7 +17,8 @@ function Router() {
   // make sure to consider if you need authentication for certain routes
   return (
     <Switch>
-      <Route path={"/"} component={Home} />
+      <Route path={"/"} component={LiveAgent} />
+      <Route path="/fixtures" component={Home} />
       <Route path="/live" component={LiveAgent} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}

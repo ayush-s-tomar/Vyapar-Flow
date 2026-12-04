@@ -1,8 +1,11 @@
 ﻿# VyaparFlow
 
 **Workflow:** A distributor receives a messy WhatsApp order (text, voice note or photo of a handwritten chit) and turns it into an approved sales order.
+
 **Input:** Hinglish, Hindi and Marathi text; voice notes (wav/ogg/mp3); photos of handwritten lists (png/jpg).
+
 **Action:** Read the input, match each line to the catalogue, check stock and credit, reply in the customer's language, then wait for a human to approve before anything is committed.
+
 **Proof:** Run `pnpm exec tsx scripts/run-all.ts` to see 7 cases (text, voice, photo; approve, partial, clarify, hold) with SIE match scores and guard results. The `/live` page shows the same for any input, plus an audit log.
 
 > Superlinked has permission to republish this project as an example.
@@ -30,7 +33,7 @@ Rules in plain code (not a model):
 ```
 pnpm install
 # .env needs SIE_API_KEY (get $20 credits at console.superlinked.com)
-pnpm dev   # http://127.0.0.1:3000/live
+pnpm dev   # http://127.0.0.1:3000
 pnpm exec tsx scripts/run-all.ts
 ```
 
@@ -43,9 +46,11 @@ Voice-AI order-taking for Indian FMCG distribution, such as the Bizom + SquadSta
 - Orders, customers and stock are a small synthetic catalogue; records live in memory and reset on restart.
 - PDF input is not wired in. The three formats are text, voice and photo.
 - Whisper can mishear fast Hinglish speech. In our test the transcript was too noisy to match confidently, so the agent asked for clarification rather than guessing. That is deliberate.
-- The older dashboard at `/` shows fixture cases from the first prototype. The real pipeline is `/live`.
+- The older dashboard at `/fixtures` shows fixture cases from the first prototype. The real pipeline is `/live`.
 
 ## License
 
 MIT. See LICENSE.
+
+
 
