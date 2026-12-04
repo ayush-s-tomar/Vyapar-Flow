@@ -1,3 +1,4 @@
+import { normalizeSpoken } from "./normalize";
 ﻿import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
@@ -21,7 +22,7 @@ export async function readPhoto(file: string) {
 
 export async function processVoiceFile(file: string, customer: string) {
   const transcript = await readVoice(file);
-  return { source: "voice", transcript, ...(await processMessage(transcript, customer, 0.75)) };
+  return { source: "voice", transcript, ...(await processMessage(normalizeSpoken(transcript), customer, 0.75)) };
 }
 
 export async function processPhotoFile(file: string, customer: string) {

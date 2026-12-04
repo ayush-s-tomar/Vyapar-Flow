@@ -1,3 +1,4 @@
+import { normalizeSpoken } from "./normalize";
 ﻿import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { SIEClient } from "@superlinked/sie-sdk";
@@ -23,7 +24,7 @@ export async function runLive(input: LiveInput) {
     minScore = FLOOR;
     if (input.source === "voice") {
       const r: any = await sie.extract("openai/whisper-large-v3-turbo", { audio: { data, format: (input.format || "ogg").toLowerCase() } });
-      text = String(r.data?.text ?? "").trim();
+      text = normalizeSpoken(String(r.data?.text ?? "").trim());
     } else {
       const r: any = await sie.extract("lightonai/LightOnOCR-2-1B", { images: [data] }, { labels: [] });
       text = String(r.entities?.[0]?.text ?? "").replace(/[|*#>`]/g, " ").trim();
