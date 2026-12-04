@@ -1,0 +1,11 @@
+﻿import fs from "node:fs";
+const f = "client/src/App.tsx";
+let s = fs.readFileSync(f, "utf8");
+if (s.includes("LiveAgent")) throw new Error("already patched");
+const imp = s.match(/import Home from ["'][^"']+["'];/);
+const route = s.match(/<Route path=\{?["']\/["']\}? component=\{Home\} ?\/>/);
+if (!imp || !route) throw new Error("Could not find the Home import or route in App.tsx - paste App.tsx here");
+s = s.replace(imp[0], () => imp[0] + '\nimport LiveAgent from "./pages/LiveAgent";');
+s = s.replace(route[0], () => route[0] + '\n      <Route path="/live" component={LiveAgent} />');
+fs.writeFileSync(f, s, "utf8");
+console.log("App.tsx patched OK");

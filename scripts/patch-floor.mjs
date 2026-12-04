@@ -1,0 +1,10 @@
+﻿import fs from "node:fs";
+let a = fs.readFileSync("server/agent.ts", "utf8");
+const r = (from, to) => { if (!a.includes(from)) throw new Error("marker not found: " + from); a = a.replace(from, () => to); };
+r("export async function processMessage(text: string, customerCode: string) {", "export async function processMessage(text: string, customerCode: string, minScore = 0) {");
+r('const unclear = lines.find(l => l.match.status !== "matched" || !l.qty);', 'const unclear = lines.find(l => l.match.status !== "matched" || !l.qty || l.match.score < minScore);');
+fs.writeFileSync("server/agent.ts", a, "utf8");
+let m = fs.readFileSync("server/media.ts", "utf8");
+m = m.replaceAll("processMessage(transcript, customer)", "processMessage(transcript, customer, 0.75)").replaceAll("processMessage(ocrText, customer)", "processMessage(ocrText, customer, 0.75)");
+fs.writeFileSync("server/media.ts", m, "utf8");
+console.log("confidence floor OK");

@@ -1,0 +1,11 @@
+﻿import fs from "node:fs";
+let s = fs.readFileSync("server/routers.ts", "utf8");
+if (s.includes("approveLive")) throw new Error("already patched");
+const imp = 'import { getDemoCases, processDemoCase } from "./transactionEngine";';
+const mark = 'demoCases: publicProcedure.query(() => getDemoCases()),';
+if (!s.includes(imp) || !s.includes(mark)) throw new Error("marker not found");
+s = s.replace(imp, () => imp + '\nimport { z } from "zod";\nimport { runLive, approveLive, listAudit } from "./live";');
+const add = mark + '\n    live: publicProcedure.input(z.object({ source: z.enum(["text", "voice", "photo"]), customer: z.string(), text: z.string().optional(), fileBase64: z.string().optional(), format: z.string().optional() })).mutation(({ input }) => runLive(input)),\n    approveLive: publicProcedure.input(z.object({ id: z.string() })).mutation(({ input }) => approveLive(input.id)),\n    audit: publicProcedure.query(() => listAudit()),';
+s = s.replace(mark, () => add);
+fs.writeFileSync("server/routers.ts", s, "utf8");
+console.log("router patched OK");
