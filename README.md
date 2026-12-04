@@ -56,19 +56,32 @@ One recording, "20 Maggi 12 wala box bhej do", used for two customers:
 
 Whisper mishears Hinglish ("megis" for Maggi) but the embedding match still found the right product. Other takes we tried came back in Devanagari or Urdu script, which lowered scores or broke quantities, and the agent asked instead of guessing. Those takes are not published.
 
-The clip is in `samples/voice/`.
+The clip is in `samples/voice/` .
+
 ## Screenshots
 
 ![VyaparFlow live agent](docs/demo.png)
 
 ## Run it
 
-```
+```bash
 pnpm install
-# copy .env.example to .env and set SIE_API_KEY (get $20 credits at console.superlinked.com)
-pnpm dev   # http://127.0.0.1:3000
-pnpm exec tsx scripts/run-all.ts
+# Live media and SIE matching require a local .env file:
+copy .env.example .env              # PowerShell
+# then set SIE_API_KEY in .env
+pnpm dev                            # http://127.0.0.1:3000
 ```
+
+In a second terminal, verify the repository before recording a demo:
+
+```bash
+pnpm check
+pnpm test
+pnpm build
+pnpm exec tsx scripts/run-all.ts     # live SIE case runner; requires SIE_API_KEY
+```
+
+The test and build commands do not require SIE credentials. The app requests SIE only when a live text, voice, or photo order is processed.
 
 ## Closest existing product
 
@@ -86,4 +99,3 @@ As far as we could find, the closest is Bizom with SquadStack.ai, announced as v
 ## License
 
 MIT. See LICENSE.
-

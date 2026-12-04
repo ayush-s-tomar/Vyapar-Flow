@@ -6,7 +6,15 @@ import { SIEClient } from "@superlinked/sie-sdk";
 import { processMessage, CATALOGUE, CUSTOMERS } from "./agent";
 import { guardReply, type GuardResult } from "./guard";
 
-const sie = new SIEClient();
+let sie: SIEClient | null = null;
+function getSie() {
+  if (sie) return sie;
+  const baseUrl = process.env.SIE_BASE_URL;
+  const apiKey = process.env.SIE_API_KEY;
+  if (!baseUrl || !apiKey) throw new Error("SIE is not configured. Copy .env.example to .env and set SIE_API_KEY.");
+  sie = new SIEClient(baseUrl, { apiKey });
+  return sie;
+}
 const FLOOR = 0.75;
 
 type LiveInput = { source: "text" | "voice" | "photo"; customer: string; text?: string; fileBase64?: string; format?: string };
@@ -69,10 +77,10 @@ export async function runLive(input: LiveInput) {
     const data = Buffer.from(input.fileBase64, "base64");
     minScore = FLOOR;
     if (input.source === "voice") {
-      const r: any = await sie.extract("openai/whisper-large-v3-turbo", { audio: { data, format: (input.format || "ogg").toLowerCase() } });
+      const r: any = await getSie().extract("openai/whisper-large-v3-turbo", { audio: { data, format: (input.format || "ogg").toLowerCase() } });
       text = normalizeSpoken(String(r.data?.text ?? "").trim());
     } else {
-      const r: any = await sie.extract("lightonai/LightOnOCR-2-1B", { images: [data] }, { labels: [] });
+      const r: any = await getSie().extract("lightonai/LightOnOCR-2-1B", { images: [data] }, { labels: [] });
       text = String(r.entities?.[0]?.text ?? "").replace(/[|*#>`]/g, " ").trim();
     }
   }

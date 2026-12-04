@@ -1,7 +1,15 @@
 import "dotenv/config";
 import { SIEClient } from "@superlinked/sie-sdk";
 
-const sie = new SIEClient();
+let sie: SIEClient | null = null;
+function getSie() {
+  if (sie) return sie;
+  const baseUrl = process.env.SIE_BASE_URL;
+  const apiKey = process.env.SIE_API_KEY;
+  if (!baseUrl || !apiKey) throw new Error("SIE is not configured. Copy .env.example to .env and set SIE_API_KEY.");
+  sie = new SIEClient(baseUrl, { apiKey });
+  return sie;
+}
 const EMBED = "BAAI/bge-m3";
 const EXTRACT = "urchade/gliner_multi-v2.1";
 
@@ -38,7 +46,7 @@ let catalogueIndex: { sku: string; vec: ArrayLike<number> }[] | null = null;
 async function getIndex() {
   if (catalogueIndex) return catalogueIndex;
   const docs = CATALOGUE.flatMap(p => [p.name, ...p.aliases].map(text => ({ sku: p.sku, text })));
-  const out: any[] = await sie.encode(EMBED, docs.map(d => ({ text: d.text }))) as any;
+  const out: any[] = await getSie().encode(EMBED, docs.map(d => ({ text: d.text }))) as any;
   catalogueIndex = docs.map((d, i) => ({ sku: d.sku, vec: out[i].dense }));
   return catalogueIndex;
 }
@@ -75,7 +83,7 @@ function sizeToken(seg: string): string | null {
 async function matchSegment(segment: string) {
   const index = await getIndex();
   const size = sizeToken(segment);
-  const q: any = await sie.encode(EMBED, { text: segment });
+  const q: any = await getSie().encode(EMBED, { text: segment });
   const best = new Map<string, number>();
   for (const d of index) best.set(d.sku, Math.max(best.get(d.sku) ?? -1, cosine(q.dense, d.vec)));
   const ranked = [...best.entries()].sort((a, b) => b[1] - a[1]);
@@ -106,7 +114,7 @@ function parseQty(seg: string): number | null {
 
 async function sieQty(seg: string): Promise<number | null> {
   try {
-    const r: any = await sie.extract(EXTRACT, { text: seg }, { labels: ["quantity"] });
+    const r: any = await getSie().extract(EXTRACT, { text: seg }, { labels: ["quantity"] });
     for (const e of r.entities ?? []) { const q = parseQty(e.text); if (q) return q; }
   } catch { /* fall through to rule-based parse */ }
   return parseQty(seg);

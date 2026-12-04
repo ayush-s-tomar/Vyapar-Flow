@@ -1,6 +1,15 @@
 ﻿import "dotenv/config";
 import { SIEClient } from "@superlinked/sie-sdk";
-const sie = new SIEClient();
+
+let sie: SIEClient | null = null;
+function getSie() {
+  if (sie) return sie;
+  const baseUrl = process.env.SIE_BASE_URL;
+  const apiKey = process.env.SIE_API_KEY;
+  if (!baseUrl || !apiKey) throw new Error("SIE is not configured. Copy .env.example to .env and set SIE_API_KEY.");
+  sie = new SIEClient(baseUrl, { apiKey });
+  return sie;
+}
 
 export type GuardResult = { status: "passed" | "needs_review" | "blocked"; safety: string; failed: string[]; checks: string[] };
 
@@ -15,7 +24,7 @@ export async function guardReply(customerText: string, reply: string, ctx: { dec
   ];
   let safety = "Unavailable";
   try {
-    const r: any = await sie.chatCompletions({
+    const r: any = await getSie().chatCompletions({
       model: "Qwen/Qwen3Guard-Gen-4B",
       messages: [{ role: "user", content: customerText }, { role: "assistant", content: reply }],
       max_completion_tokens: 64,
