@@ -57,6 +57,8 @@ One recording, "20 Maggi 12 wala box bhej do", used for two customers:
 Whisper mishears Hinglish ("megis" for Maggi) but the embedding match still found the right product. Other takes we tried came back in Devanagari or Urdu script, which lowered scores or broke quantities, and the agent asked instead of guessing. Those takes are not published.
 
 The clip is in `samples/voice/`.
+## Screenshots
+
 ## Run it
 
 ```
