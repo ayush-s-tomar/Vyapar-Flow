@@ -1,12 +1,12 @@
 ﻿# VyaparFlow
 
-**Workflow:** A distributor receives a messy WhatsApp order (text, voice note or photo of a handwritten chit) and turns it into an approved sales order.
+**Workflow:** A distributor's sales desk receives messy WhatsApp orders (text, voice note, photo of a handwritten chit) and retypes them into an order. Today that is done by hand.
 
-**Input:** Hinglish, Hindi and Marathi text; voice notes (wav/ogg/mp3); photos of handwritten lists (png/jpg).
+**Input:** Hinglish and Marathi text, voice notes (wav/ogg/mp3/m4a), photos of handwritten lists (png/jpg).
 
-**Action:** Read the input, match each line to the catalogue, check stock and credit, reply in the customer's language, then wait for a human to approve before anything is committed.
+**Action:** Reads the input, matches each line to the catalogue, checks stock, credit and payment history, replies in the customer's language, and produces a structured order JSON. Nothing is committed until a person approves.
 
-**Proof:** Run `pnpm exec tsx scripts/run-all.ts` to see 7 cases (text, voice, photo; approve, partial, clarify, hold) with SIE match scores and guard results. The `/live` page shows the same for any input, plus an audit log.
+**Proof:** Run `pnpm exec tsx scripts/run-all.ts` for 7 cases with SIE match scores, decisions and guard results. The home page shows the same for any input, with the order JSON, a download button and an audit log.
 
 > Superlinked has permission to republish this project as an example.
 
@@ -22,35 +22,51 @@
 
 Rules in plain code (not a model):
 - Pack size is explicit. "5kg" picks the 5 kg atta. "5 atta" with no size gets a clarifying question, never a guess.
-- Credit: if outstanding + order exceeds the limit, the order is **held**.
+- Credit: if outstanding plus order exceeds the limit, the order is **held**.
 - Stock: if stock is short, the order is **partially filled**.
-- Low-confidence voice or photo reads (match score under 0.75) **ask the customer to confirm** instead of proceeding.
-- Guard: the reply must match the customer's language and script, include the right total, and never confirm a held or unclear order. Qwen3Guard must also pass. If the guard is unavailable, it fails closed.
-- Human gate: nothing becomes `approved` without a person clicking Approve. Held, unclear and blocked orders cannot be approved. Every action is written to an audit log.
+- History: a customer with an on-time payment rate under 70% and an order over Rs 1000 is **flagged for senior review**.
+- Low-confidence voice or photo reads (match score under 0.75) **ask the customer to confirm**.
+- Guard: the reply must match the customer's language and script, include the right total, and never confirm a held or unclear order. Qwen3Guard must also pass. If it is unavailable the message is not marked as passed.
+- Human gate: nothing becomes `approved` without a person clicking Approve. Held, unclear and blocked orders cannot be approved. Every action goes to an audit log.
+
+## Demo cases
+
+| # | Input | Result |
+|---|---|---|
+| 1 | Hinglish text: "10 atta 5kg aur 4 maggi 12 wala box" | "maggi 12 wala box" matched to MAG-12, order of Rs 5330 awaits approval |
+| 2 | Photo of a handwritten chit | 3 lines read by OCR, Rs 3502 awaits approval |
+| 3 | Marathi text (Devanagari) | Matched, reply in Marathi, Rs 2650 |
+| 4 | "5 atta bhej do" (no size) | Agent asks which pack size instead of guessing |
+| 5 | Ganesh Wholesale, 20 Maggi cases | Held: would cross the credit limit |
+| 6 | 100 sugar, 60 in stock | Partial fill of 60 |
+| 7 | Ganesh Wholesale, 2 Maggi cases | Flagged for senior review (61% on-time rate) |
+
+## Order JSON
+
+Every order produces a record with customer, lines (SKU, match score, quantities, prices), total in INR, decision, status, review flags, reasons, the reply sent, guard result and approval details. It is shown on the page and can be downloaded.
 
 ## Run it
 
 ```
 pnpm install
-# .env needs SIE_API_KEY (get $20 credits at console.superlinked.com)
+# copy .env.example to .env and set SIE_API_KEY (get $20 credits at console.superlinked.com)
 pnpm dev   # http://127.0.0.1:3000
 pnpm exec tsx scripts/run-all.ts
 ```
 
 ## Closest existing product
 
-Voice-AI order-taking for Indian FMCG distribution, such as the Bizom + SquadStack.ai kirana ordering service, and WhatsApp commerce tools such as DoubleTick. These mostly capture an order in one channel. VyaparFlow differs by handling text, voice and handwritten photos in one pipeline, showing the evidence for each decision (match scores, rule fired), refusing to guess on ambiguous items, and enforcing credit, stock and human-approval gates before any money commits.
+As far as we could find, the closest is Bizom with SquadStack.ai, announced as voice AI ordering for kirana stores. VyaparFlow differs in handling text, voice and handwritten photos in one pipeline, showing the evidence for each decision (match scores and the rule that fired), refusing to guess on ambiguous items, applying credit, stock and payment-history rules, and holding every commit for human approval. We have not tested that product, so this comparison is based on public descriptions only.
 
 ## Honest limits
 
-- Orders, customers and stock are a small synthetic catalogue; records live in memory and reset on restart.
+- Customers, catalogue and stock are a small synthetic dataset. Orders live in memory and reset on restart.
 - PDF input is not wired in. The three formats are text, voice and photo.
-- Whisper can mishear fast Hinglish speech. In our test the transcript was too noisy to match confidently, so the agent asked for clarification rather than guessing. That is deliberate.
-- The older dashboard at `/fixtures` shows fixture cases from the first prototype. The real pipeline is `/live`.
+- Whisper can mishear Hinglish product words. When it does, the agent asks instead of guessing. Voice quality depends heavily on the recording.
+- Marathi was tested as typed text, not as a voice note.
+- Matching thresholds were tuned on a handful of cases and need a larger test set.
+- There is no login. Run it locally; do not expose it publicly with a live SIE key.
 
 ## License
 
 MIT. See LICENSE.
-
-
-

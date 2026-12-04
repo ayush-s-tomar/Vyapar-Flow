@@ -165,6 +165,7 @@ export async function processMessage(text: string, customerCode: string, minScor
 
   const unclear = lines.find(l => l.match.status !== "matched" || !l.qty || l.match.score < minScore);
   const reasons: string[] = [];
+  const flags: string[] = [];
   let decision: "approved" | "partial" | "clarify" | "hold";
   let total = 0, short = "", lineText = "";
   const fills = lines.map(l => {
@@ -192,10 +193,15 @@ export async function processMessage(text: string, customerCode: string, minScor
     }
   }
 
+  if ((decision === "approved" || decision === "partial") && customer.onTimeRate < 0.7 && total > 1000) {
+    flags.push("low_on_time_history");
+    reasons.push("History rule: on-time payment rate " + Math.round(customer.onTimeRate * 100) + "% is below 70% and the order is over Rs 1000, so it is flagged for senior review.");
+  }
   const reply = T[lang][decision]({ name: customer.name, lines: lineText, total, short, ref: unclear?.raw ?? "" });
   return {
     customer: customer.code, language: lang, decision, total, reasons, reply,
     needsHumanApproval: decision === "approved" || decision === "partial",
+    flags,
     items: lines.map(l => ({ raw: l.raw, qty: l.qty, sku: l.match.sku, status: l.match.status, score: +l.match.score.toFixed(3), margin: +l.match.margin.toFixed(3) })),
   };
 }

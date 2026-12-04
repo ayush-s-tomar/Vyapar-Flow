@@ -40,6 +40,14 @@ export default function LiveAgent() {
     onError: (e) => { setError(e.message); utils.transactions.audit.invalidate(); },
   });
 
+  function downloadOrder() {
+    const blob = new Blob([JSON.stringify(result.order, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "order-" + result.id + ".json";
+    a.click();
+  }
+
   async function onFile(file: File | undefined) {
     if (!file) return;
     const isAudio = file.type.startsWith("audio") || /\.(ogg|mp3|m4a|wav|opus)$/i.test(file.name);
@@ -131,6 +139,19 @@ export default function LiveAgent() {
             >
               Approve (human gate)
             </button>
+          </div>
+        )}
+
+        {result?.order && (
+          <div className="rounded-lg border border-gray-300 bg-white p-4">
+            <div className="mb-2 flex items-center justify-between">
+              <div className="text-xs font-semibold uppercase text-gray-500">Order JSON</div>
+              <button className="rounded border border-gray-400 px-3 py-1 text-sm" onClick={downloadOrder}>Download JSON</button>
+            </div>
+            {result.order.review_flags?.length > 0 && (
+              <div className="mb-2 rounded bg-amber-100 p-2 text-sm text-amber-900">Review flag: {result.order.review_flags.join(", ")}</div>
+            )}
+            <pre className="max-h-96 overflow-auto rounded bg-gray-100 p-2 text-xs">{JSON.stringify(result.order, null, 2)}</pre>
           </div>
         )}
 

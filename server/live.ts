@@ -2,7 +2,7 @@ import { normalizeSpoken } from "./normalize";
 ﻿import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { SIEClient } from "@superlinked/sie-sdk";
-import { processMessage } from "./agent";
+import { processMessage, CATALOGUE, CUSTOMERS } from "./agent";
 import { guardReply, type GuardResult } from "./guard";
 
 const sie = new SIEClient();
@@ -14,6 +14,48 @@ type LiveRecord = { id: string; at: string; status: string; source: string; extr
 const store = new Map<string, LiveRecord>();
 const audit: { at: string; actor: string; action: string; id: string; detail: string }[] = [];
 const log = (actor: string, action: string, id: string, detail: string) => audit.unshift({ at: new Date().toISOString(), actor, action, id, detail });
+
+function buildOrder(id: string, at: string, status: string, source: string, text: string, guard: GuardResult, result: any) {
+  const customer = CUSTOMERS.find((c) => c.code === result.customer);
+  const lines = (result.items ?? []).map((it: any) => {
+    const p = CATALOGUE.find((x) => x.sku === it.sku);
+    const qty = it.qty ?? 0;
+    const matched = it.status === "matched" && result.decision !== "clarify";
+    const fill = matched && p ? Math.min(qty, p.stock) : 0;
+    const price = p ? p.price : 0;
+    return {
+      raw_text: it.raw,
+      sku: matched ? it.sku : null,
+      name: matched && p ? p.name : null,
+      match_status: it.status,
+      match_score: it.score,
+      match_margin: it.margin,
+      requested_qty: qty,
+      proposed_fill_qty: fill,
+      unit_price_inr: price,
+      line_total_inr: fill * price,
+    };
+  });
+  return {
+    order_id: "VF-" + id,
+    created_at: at,
+    source_format: source,
+    language: result.language,
+    customer: customer ? { code: customer.code, name: customer.name, credit_limit_inr: customer.creditLimit, outstanding_inr: customer.outstanding, on_time_rate: customer.onTimeRate } : null,
+    lines,
+    total_inr: result.total,
+    decision: result.decision,
+    status,
+    requires_human_approval: result.needsHumanApproval,
+    review_flags: result.flags ?? [],
+    reasons: result.reasons,
+    extracted_text: text,
+    reply_to_customer: result.reply,
+    guard: { status: guard.status, safety: guard.safety, checks: guard.checks },
+    approved_by: null as string | null,
+    approved_at: null as string | null,
+  };
+}
 
 export async function runLive(input: LiveInput) {
   let text = input.text ?? "";
@@ -35,7 +77,8 @@ export async function runLive(input: LiveInput) {
   const guard = await guardReply(text, result.reply, { decision: result.decision, total: result.total, lang: result.language });
   const status = result.decision === "clarify" ? "needs_clarification" : result.decision === "hold" ? "held" : guard.status !== "passed" ? "blocked" : "awaiting_approval";
   const id = randomUUID().slice(0, 8);
-  const record: LiveRecord = { id, at: new Date().toISOString(), status, source: input.source, extractedText: text, guard, ...result };
+  const at = new Date().toISOString();
+  const record: LiveRecord = { id, at, status, source: input.source, extractedText: text, guard, ...result, order: buildOrder(id, at, status, input.source, text, guard, result) };
   store.set(id, record);
   log("agent", "processed", id, input.source + " -> " + result.decision + " / guard " + guard.status);
   return record;
@@ -49,6 +92,8 @@ export function approveLive(id: string, actor = "operator") {
     throw new Error("Cannot approve: this order is " + rec.status);
   }
   rec.status = "approved";
+  const o: any = (rec as any).order;
+  if (o) { o.status = "approved"; o.approved_by = actor; o.approved_at = new Date().toISOString(); }
   log(actor, "approved", id, "total " + String(rec.total));
   return rec;
 }

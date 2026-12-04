@@ -4,7 +4,6 @@ import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import Home from "./pages/Home";
 import LiveAgent from "./pages/LiveAgent";
 
 // NOTE: About pages
@@ -18,7 +17,6 @@ function Router() {
   return (
     <Switch>
       <Route path={"/"} component={LiveAgent} />
-      <Route path="/fixtures" component={Home} />
       <Route path="/live" component={LiveAgent} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
