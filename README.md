@@ -1,4 +1,6 @@
-# VyaparFlow
+﻿# VyaparFlow
+
+[![CI](https://github.com/ayush-s-tomar/Vyapar-Flow/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-s-tomar/Vyapar-Flow/actions/workflows/ci.yml)
 
 **Workflow:** A distributor's sales desk receives messy WhatsApp orders (text, voice note, photo of a handwritten chit) and retypes them into an order. Today that is done by hand.
 
@@ -96,6 +98,18 @@ As far as we could find, the closest is Bizom with SquadStack.ai, announced as v
 - Matching thresholds were tuned on a handful of cases and need a larger test set.
 - There is no login. Run it locally; do not expose it publicly with a live SIE key.
 
+
+## Verification
+
+The repository has automated CI for every push and pull request.
+
+- TypeScript check: `pnpm check`
+- Tests: `pnpm test`
+- Production build: `pnpm build`
+- Live SIE evaluation: `pnpm exec tsx scripts/run-all.ts`
+
+The first three checks do not require SIE credentials. The live evaluation runner requires `SIE_API_KEY` in the local `.env` file.
 ## License
 
 MIT. See LICENSE.
+
