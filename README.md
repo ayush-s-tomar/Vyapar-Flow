@@ -1,4 +1,4 @@
-﻿# VyaparFlow
+# VyaparFlow
 
 [![CI](https://github.com/ayush-s-tomar/Vyapar-Flow/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-s-tomar/Vyapar-Flow/actions/workflows/ci.yml)
 
@@ -89,6 +89,19 @@ The test and build commands do not require SIE credentials. The app requests SIE
 
 As far as we could find, the closest is Bizom with SquadStack.ai, announced as voice AI ordering for kirana stores. VyaparFlow differs in handling text, voice and handwritten photos in one pipeline, showing the evidence for each decision (match scores and the rule that fired), refusing to guess on ambiguous items, applying credit, stock and payment-history rules, and holding every commit for human approval. We have not tested that product, so this comparison is based on public descriptions only.
 
+## Matching benchmark and extra cases
+
+`run-all.ts` also covers the voice clip for two customers (approved for Kesar Stores, held for Ganesh Wholesale), the senior-review flag, and an item that is not in the catalogue ("10 packet kurkure"), each with a pass/fail check.
+
+`scripts/benchmark.ts` scores catalogue matching on 50 labelled lines (36 in the catalogue across English, Hinglish, Hindi and Marathi, 4 atta lines with no pack size, 10 items that are not stocked) for bge-m3 plus the agent's rules against a plain fuzzy-string matcher. A harmful accept is a wrong SKU, a match for an item that is not stocked, or a guessed pack size.
+
+| System | Threshold | Correct auto-match | Wrong-SKU auto-match | Missed (asked or refused) | Not-in-catalogue refused | Missing pack size handled | Harmful auto-accepts (total) |
+|---|---|---|---|---|---|---|---|
+| bge-m3 + rules (deployed floor) | 0.76 | 34/36 | 0 | 2 | 10/10 | 4/4 | 0 |
+| bge-m3 + rules (middle of best range) | 0.76 | 34/36 | 0 | 2 | 10/10 | 4/4 | 0 |
+| Plain fuzzy string match (best threshold) | 0.69 | 33/36 | 1 | 2 | 10/10 | 1/4 | 4 |
+
+Per-line decisions and the threshold sweep are in docs/BENCHMARK.md. The 50 lines were written by the developer and both systems' thresholds were tuned on the same set, so read this as a regression check and a comparison, not production accuracy.
 ## Honest limits
 
 - Customers, catalogue and stock are a small synthetic dataset. Orders and the audit log are saved to a local JSON file (data/store.json), not a real database.

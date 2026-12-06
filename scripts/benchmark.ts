@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { CATALOGUE, matchSegment } from "../server/agent";
+import { CATALOGUE, CONFIDENT, matchSegment } from "../server/agent";
 
 // Label = a SKU, "NONE" (not in the catalogue) or "AMBIG" (atta with no pack size)
 const DATA: [string, string][] = [
@@ -65,7 +65,7 @@ const DATA: [string, string][] = [
 ];
 
 const MIN_MARGIN = 0.04; // mirrors server/agent.ts
-const DEPLOYED_FLOOR = 0.6;
+const DEPLOYED_FLOOR = CONFIDENT;
 
 type Dec = { kind: "match"; sku: string } | { kind: "ask" } | { kind: "none" };
 type Verdict = "correct" | "missed" | "safe" | "harmful";
@@ -192,6 +192,18 @@ const perLine = DATA.map(([text, label], i) => {
   return `| ${text.replace(/\|/g, "/")} | ${label} | ${dstr(o)} (${mark(o)}) | ${dstr(f)} (${mark(f)}) |`;
 });
 
+const inScores = raw.filter((_, i) => DATA[i][1] !== "NONE" && DATA[i][1] !== "AMBIG").map((r) => r.score);
+const outScores = raw.filter((_, i) => DATA[i][1] === "NONE").map((r) => r.score);
+const loIn = Math.min(...inScores);
+const hiOut = Math.max(...outScores);
+const missedOurs = DATA.map(([t, l], i) => ({ t, l, i }))
+  .filter((x) => judge(x.l, oursDec[x.i]) === "missed")
+  .map((x) => JSON.stringify(x.t) + " (" + raw[x.i].score.toFixed(2) + ")");
+const sepLine =
+  "Score separation for bge-m3: lowest in-catalogue score " + loIn.toFixed(2) +
+  ", highest not-in-catalogue score " + hiOut.toFixed(2) +
+  (loIn > hiOut ? ", so a score floor separates them cleanly." : ", so the two ranges overlap and a score floor alone cannot separate them perfectly.") +
+  " Lines asked about instead of auto-matched at floor " + ours.rec.toFixed(2) + ": " + (missedOurs.join(", ") || "none") + ".";
 const md = [
   "# Matching benchmark: bge-m3 + rules vs plain fuzzy string matching",
   "",
@@ -203,6 +215,8 @@ const md = [
   ...rows,
   "",
   `Working threshold range for bge-m3 + rules (same best result): ${range(ours.plateau)}. Plain fuzzy: ${range(base.plateau)}.`,
+  "",
+  sepLine,
   "",
   "## Honest limits",
   "",
@@ -237,4 +251,5 @@ console.log("\nLines where bge-m3 + rules is harmful at the recommended floor:")
 DATA.forEach(([t, l], i) => { if (judge(l, oursDec[i]) === "harmful") console.log(`  ${JSON.stringify(t)} label=${l} -> ${dstr(oursDec[i])} score=${raw[i].score.toFixed(2)}`); });
 console.log("Lines where plain fuzzy is harmful at its recommended threshold:");
 DATA.forEach(([t, l], i) => { if (judge(l, fuzzDec[i]) === "harmful") console.log(`  ${JSON.stringify(t)} label=${l} -> ${dstr(fuzzDec[i])} score=${fz[i].s.toFixed(2)}`); });
+console.log("\n" + sepLine);
 console.log("\nWrote docs/BENCHMARK.md");

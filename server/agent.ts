@@ -15,7 +15,7 @@ const EXTRACT = "urchade/gliner_multi-v2.1";
 
 // Tune these after the first run (scores are printed)
 const MIN_MATCH = 0.60;     // below this: no match at all
-const CONFIDENT = 0.6;      // below this: uncertain -> ask
+export const CONFIDENT = 0.76;      // below this: uncertain -> ask
 const MIN_MARGIN = 0.04;    // top-2 closer than this: ambiguous -> ask
 
 export type Product = { sku: string; name: string; price: number; stock: number; aliases: string[] };
@@ -98,7 +98,7 @@ export async function matchSegment(segment: string) {
   const other = ranked.find(([s]) => VARIANT[s]?.family !== family);
   const margin = chosen[1] - (other?.[1] ?? 0);
   const status = chosen[1] < MIN_MATCH ? "no_match" : (sizeAmbiguous || chosen[1] < CONFIDENT || margin < MIN_MARGIN) ? "uncertain" : "matched";
-  const note = status === "no_match" ? "no catalogue item matches this line" : sizeAmbiguous ? `pack size ${size ?? "missing"} is not clear for ${family}` : "";
+  const note = status === "no_match" ? "no catalogue item matches this line" : sizeAmbiguous ? `pack size ${size ?? "missing"} is not clear for ${family}` : chosen[1] < CONFIDENT ? "match score is below the confidence floor, so it needs confirming" : "";
   return { status, sku: chosen[0], score: chosen[1], margin, runnerUp: other?.[0] ?? null, note, sizeAmbiguous } as const;
 }
 
