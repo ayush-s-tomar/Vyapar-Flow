@@ -7,7 +7,6 @@ A harmful auto-accept is a line the system would put into an order wrongly: a wr
 | System | Threshold | Correct auto-match | Wrong-SKU auto-match | Missed (asked or refused) | Not-in-catalogue refused | Missing pack size handled | Harmful auto-accepts (total) |
 |---|---|---|---|---|---|---|---|
 | bge-m3 + rules (deployed floor) | 0.76 | 34/36 | 0 | 2 | 10/10 | 4/4 | 0 |
-| bge-m3 + rules (middle of best range) | 0.76 | 34/36 | 0 | 2 | 10/10 | 4/4 | 0 |
 | Plain fuzzy string match (best threshold) | 0.69 | 33/36 | 1 | 2 | 10/10 | 1/4 | 4 |
 
 Working threshold range for bge-m3 + rules (same best result): 0.75 to 0.77 (3 of the thresholds tried). Plain fuzzy: 0.67 to 0.70 (4 of the thresholds tried).

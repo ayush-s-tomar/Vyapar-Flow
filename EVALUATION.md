@@ -46,7 +46,6 @@ The runner calls the live SIE models used by the application and prints, for eac
 | System | Threshold | Correct auto-match | Wrong-SKU auto-match | Missed (asked or refused) | Not-in-catalogue refused | Missing pack size handled | Harmful auto-accepts (total) |
 |---|---|---|---|---|---|---|---|
 | bge-m3 + rules (deployed floor) | 0.76 | 34/36 | 0 | 2 | 10/10 | 4/4 | 0 |
-| bge-m3 + rules (middle of best range) | 0.76 | 34/36 | 0 | 2 | 10/10 | 4/4 | 0 |
 | Plain fuzzy string match (best threshold) | 0.69 | 33/36 | 1 | 2 | 10/10 | 1/4 | 4 |
 
 Score separation for bge-m3: lowest in-catalogue score 0.73, highest not-in-catalogue score 0.75, so the two ranges overlap and a score floor alone cannot separate them perfectly. Lines asked about instead of auto-matched at floor 0.76: "maggi box 6" (0.73), "20 megis 12 walla box" (0.74).

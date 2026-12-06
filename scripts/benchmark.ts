@@ -180,7 +180,7 @@ const header =
   "| System | Threshold | Correct auto-match | Wrong-SKU auto-match | Missed (asked or refused) | Not-in-catalogue refused | Missing pack size handled | Harmful auto-accepts (total) |\n|---|---|---|---|---|---|---|---|";
 const rows = [
   row("bge-m3 + rules (deployed floor)", DEPLOYED_FLOOR.toFixed(2), oursDeployed),
-  row("bge-m3 + rules (middle of best range)", ours.rec.toFixed(2), oursRec),
+  ...(ours.rec === DEPLOYED_FLOOR ? [] : [row("bge-m3 + rules (middle of best range)", ours.rec.toFixed(2), oursRec)]),
   row("Plain fuzzy string match (best threshold)", base.rec.toFixed(2), baseBest),
 ];
 

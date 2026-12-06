@@ -8,7 +8,7 @@
 
 **Action:** Reads the input, matches each line to the catalogue, checks stock, credit and payment history, replies in the customer's language, and produces a structured order JSON. Nothing is committed until a person approves.
 
-**Proof:** Run `pnpm exec tsx scripts/run-all.ts` for 7 cases with SIE match scores, decisions and guard results. The home page shows the same for any input, with the order JSON, a download button and an audit log.
+**Proof:** Run `pnpm exec tsx scripts/run-all.ts` for 10 pass/fail cases across text, voice and photo with match scores, decisions and guard results, and `pnpm exec tsx scripts/benchmark.ts` for a 50-line matching benchmark against a plain fuzzy-string baseline (docs/BENCHMARK.md). The home page shows the same for any input, with the order JSON, a download button and an audit log.
 
 > Superlinked has permission to republish this project as an example.
 
@@ -27,22 +27,26 @@ Rules in plain code (not a model):
 - Credit: if outstanding plus order exceeds the limit, the order is **held**.
 - Stock: if stock is short, the order is **partially filled**.
 - History: a customer with an on-time payment rate under 70% and an order over Rs 1000 is **flagged for senior review**.
-- Low-confidence voice or photo reads (match score under 0.75) **ask the customer to confirm**.
+- Matching is tiered: a score under 0.60 is reported as no match, a score under 0.76 asks the customer to confirm, and only 0.76 or higher with a clear margin over the next product family is auto-matched.
 - Guard: the reply must match the customer's language and script, include the right total, and never confirm a held or unclear order. Qwen3Guard must also pass. If it is unavailable the message is not marked as passed.
 - Human gate: nothing becomes `approved` without a person clicking Approve. Held, unclear and blocked orders cannot be approved. Every action goes to an audit log.
 
 ## Demo cases
 
+`pnpm exec tsx scripts/run-all.ts` runs all ten and marks each PASS or FAIL.
+
 | # | Input | Result |
 |---|---|---|
-| 1 | Hinglish text: "10 atta 5kg aur 4 maggi 12 wala box" | "maggi 12 wala box" matched to MAG-12, order of Rs 5330 awaits approval |
-| 2 | Photo of a handwritten chit | 3 lines read by OCR, Rs 3502 awaits approval |
-| 3 | Marathi text (Devanagari) | Matched, reply in Marathi, Rs 2650 |
-| 4 | "5 atta bhej do" (no size) | Agent asks which pack size instead of guessing |
-| 5 | Ganesh Wholesale, 20 Maggi cases | Held: would cross the credit limit |
-| 6 | 100 sugar, 60 in stock | Partial fill of 60 |
-| 7 | Ganesh Wholesale, 2 Maggi cases | Flagged for senior review (61% on-time rate) |
-
+| 1 | Hinglish text: "Bhai 10 atta 5kg aur 4 maggi 12 wala box bhej do" | "maggi 12 wala box" matched to MAG-12, order of Rs 5330 awaits approval |
+| 2 | Marathi text (Devanagari) | Matched, reply in Marathi, Rs 2650 awaits approval |
+| 3 | "5 atta bhej do" (no size) | Agent asks which pack size instead of guessing |
+| 4 | Ganesh Wholesale, 20 Maggi cases | Held: 48000 + 14400 exceeds the 50000 credit limit |
+| 5 | "100 sugar 1kg chahiye" | Partial fill of 60 (stock limit), Rs 2700 |
+| 6 | Photo of a handwritten chit | 3 lines read by OCR, Rs 3502 awaits approval |
+| 7 | Voice clip, Kesar Stores | Whisper wrote "20 megis 12 walla box is no"; matched to MAG-12, Rs 14400 awaits approval |
+| 8 | Same voice clip, Ganesh Wholesale | Held by the credit rule |
+| 9 | Ganesh Wholesale, 2 Maggi cases | Approvable but flagged for senior review (61% on-time rate), Rs 1440 |
+| 10 | "10 packet kurkure" (not in the catalogue) | no_match, total 0, asks the customer instead of choosing a product |
 ## Order JSON
 
 Every order produces a record with customer, lines (SKU, match score, quantities, prices), total in INR, decision, status, review flags, reasons, the reply sent, guard result and approval details. It is shown on the page and can be downloaded.
@@ -98,7 +102,6 @@ As far as we could find, the closest is Bizom with SquadStack.ai, announced as v
 | System | Threshold | Correct auto-match | Wrong-SKU auto-match | Missed (asked or refused) | Not-in-catalogue refused | Missing pack size handled | Harmful auto-accepts (total) |
 |---|---|---|---|---|---|---|---|
 | bge-m3 + rules (deployed floor) | 0.76 | 34/36 | 0 | 2 | 10/10 | 4/4 | 0 |
-| bge-m3 + rules (middle of best range) | 0.76 | 34/36 | 0 | 2 | 10/10 | 4/4 | 0 |
 | Plain fuzzy string match (best threshold) | 0.69 | 33/36 | 1 | 2 | 10/10 | 1/4 | 4 |
 
 Per-line decisions and the threshold sweep are in docs/BENCHMARK.md. The 50 lines were written by the developer and both systems' thresholds were tuned on the same set, so read this as a regression check and a comparison, not production accuracy.
@@ -108,7 +111,7 @@ Per-line decisions and the threshold sweep are in docs/BENCHMARK.md. The 50 line
 - PDF input is not wired in. The three formats are text, voice and photo.
 - Voice: one recording is proven end to end (queued for approval for one customer, held for another). Whisper sometimes writes Hinglish speech in Devanagari or even Urdu script, which lowers match scores or breaks quantities, and the agent then asks instead of guessing.
 - Marathi was tested as typed text, not as a voice note.
-- Matching thresholds were tuned on a handful of cases and need a larger test set.
+- Matching thresholds were tuned on a 50-line set written by the developer. The working range is narrow (0.75 to 0.77), and bge-m3 scores for in-catalogue and out-of-catalogue lines overlap slightly (lowest in-catalogue 0.73, highest out-of-catalogue 0.75), so a score floor alone is not a perfect separator. Two in-catalogue lines are asked about instead of auto-matched.
 - There is no login. Run it locally; do not expose it publicly with a live SIE key.
 
 
