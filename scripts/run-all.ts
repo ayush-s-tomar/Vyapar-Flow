@@ -90,7 +90,7 @@ const cases: Case[] = [
     label: "10 not in catalogue",
     expected: "no match, total 0",
     run: () => text("CUS-042", "Bhai 10 packet kurkure bhej do"),
-    ok: (r) => Number(r.total) === 0 && ["clarify", "no_match", "uncertain"].includes(dec(r)),
+    ok: (r) => Number(r.total) === 0 && dec(r) === "clarify" && (r.items ?? []).some((i: any) => i.status === "no_match"),
   },
 ];
 
