@@ -80,7 +80,7 @@ function sizeToken(seg: string): string | null {
   return `${n}${unit}`;
 }
 
-async function matchSegment(segment: string) {
+export async function matchSegment(segment: string) {
   const index = await getIndex();
   const size = sizeToken(segment);
   const q: any = await getSie().encode(EMBED, { text: segment });
@@ -99,7 +99,7 @@ async function matchSegment(segment: string) {
   const margin = chosen[1] - (other?.[1] ?? 0);
   const status = chosen[1] < MIN_MATCH ? "no_match" : (sizeAmbiguous || chosen[1] < CONFIDENT || margin < MIN_MARGIN) ? "uncertain" : "matched";
   const note = status === "no_match" ? "no catalogue item matches this line" : sizeAmbiguous ? `pack size ${size ?? "missing"} is not clear for ${family}` : "";
-  return { status, sku: chosen[0], score: chosen[1], margin, runnerUp: other?.[0] ?? null, note } as const;
+  return { status, sku: chosen[0], score: chosen[1], margin, runnerUp: other?.[0] ?? null, note, sizeAmbiguous } as const;
 }
 
 const NUM_WORDS: Record<string, number> = { teen: 3, char: 4, paanch: 5, panch: 5, das: 10, तीन: 3, चार: 4, पाच: 5, पाँच: 5, पांच: 5, दहा: 10, दोन: 2 };
