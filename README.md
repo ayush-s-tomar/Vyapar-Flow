@@ -7,7 +7,7 @@
 
 [![Watch the demo](docs/thumbnail.png)](https://youtu.be/N1VYhRDfWXA)
 
-**[Watch the demo video](https://youtu.be/N1VYhRDfWXA)** · **[Pitch deck (PPTX)](docs/VyaparFlow-pitch.pptx)** · **[Benchmark](docs/BENCHMARK.md)**
+**[Watch the demo video](https://youtu.be/N1VYhRDfWXA)** · **[Pitch deck (PDF)](docs/VyaparFlow-pitch.pdf)** · **[Benchmark](docs/BENCHMARK.md)**
 
 **Workflow:** A distributor's sales desk receives messy WhatsApp orders (text, voice note, photo of a handwritten chit) and retypes them into an order. Today that is done by hand.
 
@@ -165,6 +165,7 @@ The first three checks do not require SIE credentials. The live evaluation runne
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
 
 
 
