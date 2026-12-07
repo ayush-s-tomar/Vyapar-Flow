@@ -5,9 +5,9 @@
 
 **An AI order desk that refuses to guess.** It turns messy order messages (text, voice notes, photos of handwritten chits) into structured orders, and nothing is committed until a human clicks Approve.
 
-[![Watch the demo](docs/thumbnail.png)]()
+[![Watch the demo](docs/thumbnail.png)](https://youtu.be/N1VYhRDfWXA)
 
-**[Watch the demo video]()** Â· **[Pitch deck (PDF)](docs/VyaparFlow-pitch.pdf)** Â· **[Benchmark](docs/BENCHMARK.md)**
+**[Watch the demo video](https://youtu.be/N1VYhRDfWXA)** · **[Pitch deck (PPTX)](docs/VyaparFlow-pitch.pptx)** · **[Benchmark](docs/BENCHMARK.md)**
 
 **Workflow:** A distributor's sales desk receives messy WhatsApp orders (text, voice note, photo of a handwritten chit) and retypes them into an order. Today that is done by hand.
 
